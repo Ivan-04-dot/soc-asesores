@@ -203,20 +203,6 @@
     },
     {
       "parameters": {
-        "amount": 30
-      },
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [
-        2368,
-        -16
-      ],
-      "id": "bf789eda-91c7-4a44-9c9d-c8d14ed3d1c1",
-      "name": "Wait",
-      "webhookId": "12e0bfe8-05d6-434a-bbfd-418e38c15863"
-    },
-    {
-      "parameters": {
         "authentication": "oAuth2",
         "resource": "engagement",
         "operation": "get",
@@ -288,30 +274,6 @@
     },
     {
       "parameters": {
-        "operation": "send",
-        "phoneNumberId": "1102842766256828",
-        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
-        "textBody": "=Oye, tienes un lead pendiente",
-        "additionalFields": {}
-      },
-      "type": "n8n-nodes-base.whatsApp",
-      "typeVersion": 1.1,
-      "position": [
-        3040,
-        -16
-      ],
-      "id": "623d0f1b-58a4-499d-9aac-d755f295029b",
-      "name": "Alerta encargado de ÁREA",
-      "webhookId": "beb4791e-5c86-425c-b0fa-e47184e38cf5",
-      "credentials": {
-        "whatsAppApi": {
-          "id": "pSfBnTDTJIIP583l",
-          "name": "WhatsApp account 2"
-        }
-      }
-    },
-    {
-      "parameters": {
         "authentication": "oAuth2",
         "resource": "engagement",
         "operation": "get",
@@ -368,30 +330,6 @@
       ],
       "id": "111569cd-24c6-4623-9c13-e6d208c4b934",
       "name": "If1"
-    },
-    {
-      "parameters": {
-        "operation": "send",
-        "phoneNumberId": "1102842766256828",
-        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
-        "textBody": "=🔴 SEGUNDO AVISO — SLA CRÍTICO 🔴\nHan pasado 60 minutos sin contactar a:\n👤 {{ $('Extrae y limpia informacion del agente').item.json.nombre }}\n🔥 Prioridad: {{ $('Extrae y limpia informacion del agente').item.json.prioridad }}\n\n⚠️ Este lead está en riesgo de perderse.\nIngresa AHORA a HubSpot para reasignarlo.",
-        "additionalFields": {}
-      },
-      "type": "n8n-nodes-base.whatsApp",
-      "typeVersion": 1.1,
-      "position": [
-        3936,
-        -16
-      ],
-      "id": "9c0a6e51-bb48-410d-9f69-035a8c097763",
-      "name": "Alerta 2 encargado de ÁREA",
-      "webhookId": "beb4791e-5c86-425c-b0fa-e47184e38cf5",
-      "credentials": {
-        "whatsAppApi": {
-          "id": "pSfBnTDTJIIP583l",
-          "name": "WhatsApp account 2"
-        }
-      }
     },
     {
       "parameters": {},
@@ -463,30 +401,6 @@
       ],
       "id": "2ee3fc5f-ebe0-414d-bf48-f768ac87c743",
       "name": "If2"
-    },
-    {
-      "parameters": {
-        "operation": "send",
-        "phoneNumberId": "1102842766256828",
-        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
-        "textBody": "=🚨 ALERTA SLA VENCIDO 🚨\nEl asesor NO contactó al prospecto:\n👤 {{ $('Extrae y limpia informacion del agente').item.json.nombre }}\n🔥 Prioridad: {{ $('Extrae y limpia informacion del agente').item.json.prioridad }}\n📊 Score IA: {{ $('Extrae y limpia informacion del agente').item.json.score }}\nIngresa a HubSpot para reasignar el lead.",
-        "additionalFields": {}
-      },
-      "type": "n8n-nodes-base.whatsApp",
-      "typeVersion": 1.1,
-      "position": [
-        4832,
-        -16
-      ],
-      "id": "1d99c9e6-a562-4934-932c-66cf214e99ac",
-      "name": "Alerta 2 encargado de ÁREA1",
-      "webhookId": "beb4791e-5c86-425c-b0fa-e47184e38cf5",
-      "credentials": {
-        "whatsAppApi": {
-          "id": "pSfBnTDTJIIP583l",
-          "name": "WhatsApp account 2"
-        }
-      }
     },
     {
       "parameters": {
@@ -582,6 +496,92 @@
           "name": "WhatsApp account 2"
         }
       }
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        -16
+      ],
+      "id": "bf789eda-91c7-4a44-9c9d-c8d14ed3d1c1",
+      "name": "Espera respuesta de cliente 2",
+      "webhookId": "12e0bfe8-05d6-434a-bbfd-418e38c15863"
+    },
+    {
+      "parameters": {
+        "sendTo": "bolanosivan27@gmail.com",
+        "subject": "=🚨 Alerta SLA — {{ $('Extrae y limpia informacion del agente').item.json.nombre }}",
+        "emailType": "text",
+        "message": "Tienes un lead pendiente. Favor de revisar.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3040,
+        -16
+      ],
+      "id": "ba2e5d52-d782-4906-9d40-85b2d1284d16",
+      "name": "Aviso a jefe de area",
+      "webhookId": "59f158df-da53-46fd-8f86-c34c86cc414c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Mnv4bRjDQ6kLH4jO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "bolanosivan27@gmail.com",
+        "subject": "SEGUNDO AVISO | LEAD PENDIENTE",
+        "emailType": "text",
+        "message": "=🔴 SEGUNDO AVISO — SLA CRÍTICO 🔴 Han pasado 60 minutos sin contactar a: 👤 {{ $('Extrae y limpia informacion del agente').item.json.nombre }} 🔥 Prioridad: {{ $('Extrae y limpia informacion del agente').item.json.prioridad }}  ⚠️ Este lead está en riesgo de perderse. Ingresa AHORA a HubSpot para reasignarlo.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3936,
+        -16
+      ],
+      "id": "4537b660-6ea2-44a7-8960-a7d3f24f816c",
+      "name": "2do aviso a jefe de area",
+      "webhookId": "79097df0-d1d1-4943-80d8-8092088d3dca",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Mnv4bRjDQ6kLH4jO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "bolanosivan27@gmail.com",
+        "subject": "LEAD DEMORADO | ATENDER LO ANTES POSIBLE!!",
+        "emailType": "text",
+        "message": "=🚨 ALERTA SLA VENCIDO 🚨 El asesor NO contactó al prospecto: 👤 {{ $('Extrae y limpia informacion del agente').item.json.nombre }} 🔥 Prioridad: {{ $('Extrae y limpia informacion del agente').item.json.prioridad }} \n📊 Score IA: {{ $('Extrae y limpia informacion del agente').item.json.score }} \nIngresa a HubSpot para reasignar el lead.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4832,
+        -16
+      ],
+      "id": "76dd65e0-a872-4af4-aad0-29c47229ce73",
+      "name": "Send a message",
+      "webhookId": "6650f672-d922-48b8-a36c-351b616dd639",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Mnv4bRjDQ6kLH4jO",
+          "name": "Gmail account"
+        }
+      }
     }
   ],
   "connections": {
@@ -672,17 +672,6 @@
         ]
       ]
     },
-    "Wait": {
-      "main": [
-        [
-          {
-            "node": "Check Task Status",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Check Task Status": {
       "main": [
         [
@@ -698,7 +687,7 @@
       "main": [
         [
           {
-            "node": "Alerta encargado de ÁREA",
+            "node": "Aviso a jefe de area",
             "type": "main",
             "index": 0
           }
@@ -710,17 +699,6 @@
         [
           {
             "node": "Check Task Status2",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Alerta encargado de ÁREA": {
-      "main": [
-        [
-          {
-            "node": "Wait1",
             "type": "main",
             "index": 0
           }
@@ -742,18 +720,7 @@
       "main": [
         [
           {
-            "node": "Alerta 2 encargado de ÁREA",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Alerta 2 encargado de ÁREA": {
-      "main": [
-        [
-          {
-            "node": "Wait2",
+            "node": "2do aviso a jefe de area",
             "type": "main",
             "index": 0
           }
@@ -786,7 +753,7 @@
       "main": [
         [
           {
-            "node": "Alerta 2 encargado de ÁREA1",
+            "node": "Send a message",
             "type": "main",
             "index": 0
           }
@@ -797,7 +764,7 @@
       "main": [
         [
           {
-            "node": "Wait",
+            "node": "Espera respuesta de cliente 2",
             "type": "main",
             "index": 0
           }
@@ -827,6 +794,39 @@
         [
           {
             "node": "No cumple perfil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Espera respuesta de cliente 2": {
+      "main": [
+        [
+          {
+            "node": "Check Task Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aviso a jefe de area": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2do aviso a jefe de area": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
             "type": "main",
             "index": 0
           }
