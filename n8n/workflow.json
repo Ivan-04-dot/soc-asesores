@@ -166,30 +166,6 @@
     },
     {
       "parameters": {
-        "operation": "send",
-        "phoneNumberId": "1102842766256828",
-        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
-        "textBody": "={{ $('Extrae y limpia informacion del agente').item.json.mensaje_whatsapp }}",
-        "additionalFields": {}
-      },
-      "type": "n8n-nodes-base.whatsApp",
-      "typeVersion": 1.1,
-      "position": [
-        1696,
-        -16
-      ],
-      "id": "c7015fed-d2aa-4a16-b31d-3ee5fd0d0f3b",
-      "name": "Send message",
-      "webhookId": "6272fb8b-306b-4384-b338-94300ff47373",
-      "credentials": {
-        "whatsAppApi": {
-          "id": "pSfBnTDTJIIP583l",
-          "name": "WhatsApp account 2"
-        }
-      }
-    },
-    {
-      "parameters": {
         "jsCode": "// Obtener texto de Gemini\nconst respuesta = $input.first().json.content.parts[0].text;\n\n// Quitar los bloques de markdown ```json ... ```\nconst limpio = respuesta.replace(/```json\\n?|\\n?```/g, '').trim();\n\n// Parsear el JSON\nconst datos = JSON.parse(limpio);\n\n// Datos originales del formulario\nconst lead = $('Webhook').first().json.body;\n\nreturn [{\n  json: {\n    // Datos del lead\n    nombre:       lead.nombre,\n    telefono:     lead.telefono,\n    correo:       lead.correo,\n    estado:       lead.estado,\n    ingreso:      lead.ingreso_mensual,\n    comprobacion: lead.tipo_comprobacion,\n    historial:    lead.historial_crediticio,\n    vivienda:     lead.valor_vivienda,\n    // Datos de Gemini\n    prioridad:        datos.prioridad,\n    score:            datos.score,\n    justificacion:    datos.justificacion,\n    resumen_asesor:   datos.resumen_asesor,\n    mensaje_whatsapp: datos.mensaje_whatsapp,\n    telefono_ws: '52' + lead.telefono\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
@@ -404,30 +380,6 @@
     },
     {
       "parameters": {
-        "operation": "send",
-        "phoneNumberId": "1102842766256828",
-        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
-        "textBody": "=👋 Hola {{ $('Extrae y limpia informacion del agente').item.json.nombre }}, te escribimos de SOC Asesores. Queremos asegurarnos de que recibiste nuestra información sobre tu crédito hipotecario. 🏡 ¿Tienes alguna duda o te gustaría agendar una llamada con nuestro asesor?",
-        "additionalFields": {}
-      },
-      "type": "n8n-nodes-base.whatsApp",
-      "typeVersion": 1.1,
-      "position": [
-        2144,
-        -16
-      ],
-      "id": "b87e4426-8b09-4a8f-907b-a2b663ffde1b",
-      "name": "Send message1",
-      "webhookId": "42ca57e9-1a7d-4ad8-92dc-8c5b92edb4df",
-      "credentials": {
-        "whatsAppApi": {
-          "id": "pSfBnTDTJIIP583l",
-          "name": "WhatsApp account 2"
-        }
-      }
-    },
-    {
-      "parameters": {
         "amount": 15
       },
       "type": "n8n-nodes-base.wait",
@@ -582,6 +534,54 @@
           "name": "Gmail account"
         }
       }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1102842766256828",
+        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
+        "textBody": "={{ $('Extrae y limpia informacion del agente').item.json.mensaje_whatsapp }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        -16
+      ],
+      "id": "c7015fed-d2aa-4a16-b31d-3ee5fd0d0f3b",
+      "name": "1er contacto a cliente",
+      "webhookId": "6272fb8b-306b-4384-b338-94300ff47373",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "pSfBnTDTJIIP583l",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1102842766256828",
+        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
+        "textBody": "=👋 Hola {{ $('Extrae y limpia informacion del agente').item.json.nombre }}, te escribimos de SOC Asesores. Queremos asegurarnos de que recibiste nuestra información sobre tu crédito hipotecario. 🏡 ¿Tienes alguna duda o te gustaría agendar una llamada con nuestro asesor?",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2144,
+        -16
+      ],
+      "id": "b87e4426-8b09-4a8f-907b-a2b663ffde1b",
+      "name": "2do contacto a cliente",
+      "webhookId": "42ca57e9-1a7d-4ad8-92dc-8c5b92edb4df",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "pSfBnTDTJIIP583l",
+          "name": "WhatsApp account 2"
+        }
+      }
     }
   ],
   "connections": {
@@ -643,18 +643,7 @@
       "main": [
         [
           {
-            "node": "Send message",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Send message": {
-      "main": [
-        [
-          {
-            "node": "Espera respuesta de cliente",
+            "node": "1er contacto a cliente",
             "type": "main",
             "index": 0
           }
@@ -760,22 +749,11 @@
         ]
       ]
     },
-    "Send message1": {
-      "main": [
-        [
-          {
-            "node": "Espera respuesta de cliente 2",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Espera respuesta de cliente": {
       "main": [
         [
           {
-            "node": "Send message1",
+            "node": "2do contacto a cliente",
             "type": "main",
             "index": 0
           }
@@ -827,6 +805,28 @@
         [
           {
             "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1er contacto a cliente": {
+      "main": [
+        [
+          {
+            "node": "Espera respuesta de cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2do contacto a cliente": {
+      "main": [
+        [
+          {
+            "node": "Espera respuesta de cliente 2",
             "type": "main",
             "index": 0
           }
