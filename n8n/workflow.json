@@ -1,0 +1,842 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "data-client",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -16
+      ],
+      "id": "245426ec-c631-4d24-afcb-476254e2d32d",
+      "name": "Webhook",
+      "webhookId": "b198c934-fc5e-4365-ba70-b6b636567224"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        288,
+        -112
+      ],
+      "id": "5440ec06-276a-4ec8-850a-ce8f6632b806",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Eres un analista hipotecario de SOC Asesores.\nAnaliza este prospecto y responde ÚNICAMENTE con JSON válido, sin texto extra:\n\nNombre: {{ $json.body.nombre }}\nIngreso mensual: ${{ $json.body.ingreso_mensual }}\nTipo de comprobación: {{ $json.body.tipo_comprobacion }}\nHistorial crediticio: {{ $json.body.historial_crediticio }}\nValor de vivienda: ${{ $json.body.valor_vivienda }}\nEstado: {{ $json.body.estado }}\n\nResponde con este JSON:\n{\n  \"prioridad\": \"Alta\",\n  \"score\": 85,\n  \"justificacion\": \"máximo 2 oraciones\",\n  \"resumen_asesor\": \"párrafo breve del perfil\",\n  \"mensaje_whatsapp\": \"mensaje cálido personalizado para el prospecto\"\n}\n\nCriterios de clasificación:\n- Alta: ingreso ≥ 20% valor vivienda + Nómina + Historial Bueno/Excelente\n- Media: ingreso 10-19% + Honorarios o Negocio + Historial Regular  \n- Baja: ingreso < 10% o Sin comprobación o Historial Malo/Sin historial"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        224,
+        80
+      ],
+      "id": "7fed58e2-773c-4064-aa23-b1be29532f66",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "T1Q04ohzlANXSg5V",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "email": "={{ $json.correo }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "soc_prioridad_lead",
+                "value": "={{ $json.prioridad }}"
+              },
+              {
+                "property": "soc_score_ia",
+                "value": "={{ $json.score }}"
+              },
+              {
+                "property": "soc_resumen_ia",
+                "value": "={{ $json.resumen_asesor }}"
+              }
+            ]
+          },
+          "firstName": "={{ $json.nombre }}",
+          "phoneNumber": "={{ $json.telefono }}",
+          "stateRegion": "={{ $json.estado }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        80
+      ],
+      "id": "71f1abbe-bee8-4469-b977-e9f0b2b75f05",
+      "name": "Create or update a contact",
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "s2UVSFUOtvsxgAGs",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "deal",
+        "stage": "appointmentscheduled",
+        "additionalFields": {
+          "amount": "={{ $('Extrae y limpia informacion del agente').item.json.vivienda }}",
+          "associatedVids": "={{ $json.vid }}",
+          "description": "={{ $('Extrae y limpia informacion del agente').item.json.resumen_asesor }}",
+          "dealName": "={{ $json.properties.firstname.value }} - Crédito Hipotecario"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        -16
+      ],
+      "id": "f944ff53-7d28-4cd9-8eaf-d2b43264dd6e",
+      "name": "Create a deal",
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "s2UVSFUOtvsxgAGs",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "engagement",
+        "type": "task",
+        "dueDate": "={{ new Date($('Extrae y limpia informacion del agente').item.json.prioridad === 'Alta' ? Date.now() + 7200000 : $('Extrae y limpia informacion del agente').item.json.prioridad === 'Media' ? Date.now() + 86400000 : Date.now() + 259200000).toISOString() }}",
+        "metadata": {
+          "body": "=Prioridad: {{ $('Extrae y limpia informacion del agente').item.json.prioridad }} Score: {{ $('Extrae y limpia informacion del agente').item.json.score }}. {{ $('Extrae y limpia informacion del agente').item.json.resumen_asesor }}",
+          "subject": "=Contactar a {{ $('Extrae y limpia informacion del agente').item.json.nombre }}"
+        },
+        "additionalFields": {
+          "associations": {
+            "contactIds": "={{ $('Create or update a contact').item.json.vid }}"
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        -16
+      ],
+      "id": "f3afcce0-8622-4569-8aa3-cf15949e777c",
+      "name": "Create an engagement",
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "s2UVSFUOtvsxgAGs",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1102842766256828",
+        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
+        "textBody": "={{ $('Extrae y limpia informacion del agente').item.json.mensaje_whatsapp }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        -16
+      ],
+      "id": "c7015fed-d2aa-4a16-b31d-3ee5fd0d0f3b",
+      "name": "Send message",
+      "webhookId": "6272fb8b-306b-4384-b338-94300ff47373",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "pSfBnTDTJIIP583l",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtener texto de Gemini\nconst respuesta = $input.first().json.content.parts[0].text;\n\n// Quitar los bloques de markdown ```json ... ```\nconst limpio = respuesta.replace(/```json\\n?|\\n?```/g, '').trim();\n\n// Parsear el JSON\nconst datos = JSON.parse(limpio);\n\n// Datos originales del formulario\nconst lead = $('Webhook').first().json.body;\n\nreturn [{\n  json: {\n    // Datos del lead\n    nombre:       lead.nombre,\n    telefono:     lead.telefono,\n    correo:       lead.correo,\n    estado:       lead.estado,\n    ingreso:      lead.ingreso_mensual,\n    comprobacion: lead.tipo_comprobacion,\n    historial:    lead.historial_crediticio,\n    vivienda:     lead.valor_vivienda,\n    // Datos de Gemini\n    prioridad:        datos.prioridad,\n    score:            datos.score,\n    justificacion:    datos.justificacion,\n    resumen_asesor:   datos.resumen_asesor,\n    mensaje_whatsapp: datos.mensaje_whatsapp,\n    telefono_ws: '52' + lead.telefono\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        80
+      ],
+      "id": "ef22fd18-f300-4778-a25d-c23dcdc7a9bb",
+      "name": "Extrae y limpia informacion del agente"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        -16
+      ],
+      "id": "bf789eda-91c7-4a44-9c9d-c8d14ed3d1c1",
+      "name": "Wait",
+      "webhookId": "12e0bfe8-05d6-434a-bbfd-418e38c15863"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "engagement",
+        "operation": "get",
+        "engagementId": {
+          "__rl": true,
+          "value": "={{ $('Create an engagement').item.json.engagement.id }}",
+          "mode": "id"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        2592,
+        -16
+      ],
+      "id": "01d0ab79-baa5-41bf-b354-00608f31e711",
+      "name": "Check Task Status",
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "s2UVSFUOtvsxgAGs",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "39283e23-9b7c-4a47-be31-60c1e97eaf30",
+              "leftValue": "={{ $json.metadata.status }}",
+              "rightValue": "COMPLETED",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2816,
+        -16
+      ],
+      "id": "11582f9b-41c4-4286-95b6-424795ac4256",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3264,
+        -16
+      ],
+      "id": "279db11c-23f5-4ccf-9bb1-316acbb1387f",
+      "name": "Wait1",
+      "webhookId": "3d12faec-602d-4e97-8be1-2222440c0522"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1102842766256828",
+        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
+        "textBody": "=Oye, tienes un lead pendiente",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3040,
+        -16
+      ],
+      "id": "623d0f1b-58a4-499d-9aac-d755f295029b",
+      "name": "Alerta encargado de ÁREA",
+      "webhookId": "beb4791e-5c86-425c-b0fa-e47184e38cf5",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "pSfBnTDTJIIP583l",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "engagement",
+        "operation": "get",
+        "engagementId": {
+          "__rl": true,
+          "value": "={{ $('Create an engagement').item.json.engagement.id }}",
+          "mode": "id"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        3488,
+        -16
+      ],
+      "id": "3b44f322-2fcd-49b8-abf1-050a5105a440",
+      "name": "Check Task Status2",
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "s2UVSFUOtvsxgAGs",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "39283e23-9b7c-4a47-be31-60c1e97eaf30",
+              "leftValue": "={{ $json.metadata.status }}",
+              "rightValue": "COMPLETED",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3712,
+        -16
+      ],
+      "id": "111569cd-24c6-4623-9c13-e6d208c4b934",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1102842766256828",
+        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
+        "textBody": "=🔴 SEGUNDO AVISO — SLA CRÍTICO 🔴\nHan pasado 60 minutos sin contactar a:\n👤 {{ $('Extrae y limpia informacion del agente').item.json.nombre }}\n🔥 Prioridad: {{ $('Extrae y limpia informacion del agente').item.json.prioridad }}\n\n⚠️ Este lead está en riesgo de perderse.\nIngresa AHORA a HubSpot para reasignarlo.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3936,
+        -16
+      ],
+      "id": "9c0a6e51-bb48-410d-9f69-035a8c097763",
+      "name": "Alerta 2 encargado de ÁREA",
+      "webhookId": "beb4791e-5c86-425c-b0fa-e47184e38cf5",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "pSfBnTDTJIIP583l",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4160,
+        -16
+      ],
+      "id": "fe5eaa9d-aa92-4609-b96d-78b40fafc1cf",
+      "name": "Wait2",
+      "webhookId": "3d12faec-602d-4e97-8be1-2222440c0522"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "engagement",
+        "operation": "get",
+        "engagementId": {
+          "__rl": true,
+          "value": "={{ $('Create an engagement').item.json.engagement.id }}",
+          "mode": "id"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        4384,
+        -16
+      ],
+      "id": "6aceacf0-f82e-430e-ac55-4c61d5a7ad58",
+      "name": "Check Task Status3",
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "s2UVSFUOtvsxgAGs",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "39283e23-9b7c-4a47-be31-60c1e97eaf30",
+              "leftValue": "={{ $json.metadata.status }}",
+              "rightValue": "COMPLETED",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4608,
+        -16
+      ],
+      "id": "2ee3fc5f-ebe0-414d-bf48-f768ac87c743",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1102842766256828",
+        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
+        "textBody": "=🚨 ALERTA SLA VENCIDO 🚨\nEl asesor NO contactó al prospecto:\n👤 {{ $('Extrae y limpia informacion del agente').item.json.nombre }}\n🔥 Prioridad: {{ $('Extrae y limpia informacion del agente').item.json.prioridad }}\n📊 Score IA: {{ $('Extrae y limpia informacion del agente').item.json.score }}\nIngresa a HubSpot para reasignar el lead.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        4832,
+        -16
+      ],
+      "id": "1d99c9e6-a562-4934-932c-66cf214e99ac",
+      "name": "Alerta 2 encargado de ÁREA1",
+      "webhookId": "beb4791e-5c86-425c-b0fa-e47184e38cf5",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "pSfBnTDTJIIP583l",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1102842766256828",
+        "recipientPhoneNumber": "={{ $('Extrae y limpia informacion del agente').item.json.telefono }}",
+        "textBody": "=👋 Hola {{ $('Extrae y limpia informacion del agente').item.json.nombre }}, te escribimos de SOC Asesores. Queremos asegurarnos de que recibiste nuestra información sobre tu crédito hipotecario. 🏡 ¿Tienes alguna duda o te gustaría agendar una llamada con nuestro asesor?",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2144,
+        -16
+      ],
+      "id": "b87e4426-8b09-4a8f-907b-a2b663ffde1b",
+      "name": "Send message1",
+      "webhookId": "42ca57e9-1a7d-4ad8-92dc-8c5b92edb4df",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "pSfBnTDTJIIP583l",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        -16
+      ],
+      "id": "6f149f52-bed0-4370-a3d3-eb1943417edd",
+      "name": "Espera respuesta de cliente",
+      "webhookId": "b20ad829-109d-4b77-bf28-3c914b41cfa9"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f7c584de-e40f-4fe0-8516-bc8f6874328f",
+              "leftValue": "={{ $('Extrae y limpia informacion del agente').item.json.score }}",
+              "rightValue": 40,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        80
+      ],
+      "id": "74468e44-2a11-4cd5-8c76-7b889c29b3c3",
+      "name": "Evalua el perfil"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1102842766256828",
+        "recipientPhoneNumber": "=",
+        "textBody": "=Hola {{ $('Extrae y limpia informacion del agente').item.json.nombre }} 👋  Gracias por tu interés en SOC Asesores. Hemos revisado tu perfil y en este momento no cumple con los requisitos mínimos para un crédito hipotecario.  Te recomendamos mejorar tu historial crediticio o nivel de ingresos y volver a contactarnos. ¡Estaremos encantados de ayudarte cuando estés listo! 🏡",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        176
+      ],
+      "id": "407424bb-e20c-4e4a-8773-5237d910cac4",
+      "name": "No cumple perfil",
+      "webhookId": "07f75b5d-e599-45af-b2cc-700b55518ee0",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "pSfBnTDTJIIP583l",
+          "name": "WhatsApp account 2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Extrae y limpia informacion del agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create or update a contact": {
+      "main": [
+        [
+          {
+            "node": "Evalua el perfil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a deal": {
+      "main": [
+        [
+          {
+            "node": "Create an engagement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an engagement": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message": {
+      "main": [
+        [
+          {
+            "node": "Espera respuesta de cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrae y limpia informacion del agente": {
+      "main": [
+        [
+          {
+            "node": "Create or update a contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Check Task Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Task Status": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Alerta encargado de ÁREA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Check Task Status2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta encargado de ÁREA": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Task Status2": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Alerta 2 encargado de ÁREA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta 2 encargado de ÁREA": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Check Task Status3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Task Status3": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Alerta 2 encargado de ÁREA1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Espera respuesta de cliente": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evalua el perfil": {
+      "main": [
+        [
+          {
+            "node": "Create a deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No cumple perfil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "292a1dba04a020abb652ec33ae42c401be287ea62449af62b949bb7d856c656e"
+  }
+}
